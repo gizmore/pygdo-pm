@@ -66,17 +66,25 @@ class module_pm(GDO_Module):
         return settings
 
     def gdo_load_scripts(self, page: GDT_Page):
+        self.add_js('js/pygdo-pm.js')
         self.add_css('css/pygdo-pm.css')
 
     def gdo_init_sidebar(self, page: 'GDT_Page'):
         user = GDO_User.current()
-        if user.is_authenticated():
-            page._right_bar.add_field(GDT_Link().icon('message').href(self.href('overview')).text('link_pm', (GDO_PM.unread_count(user),)))
+        if user.is_authenticated() and user.is_persisted():
+            count = int(GDO_PM.unread_count(user))
+            badge = f'<span data-pm-unread>{count}</span>'
+            page._right_bar.add_field(GDT_Link().icon('message').href(self.href('overview')).text('link_pm', (badge,)))
 
     def gdo_subscribe_events(self):
+        self.subscribe('web_heartbeat', self.on_web_heartbeat)
         Application.EVENTS.subscribe('user_created', self.on_user_created)
         Application.EVENTS.subscribe('user_login', self.on_user_login)
         Application.EVENTS.subscribe('user_profile_links', self.on_user_profile_links)
+
+    async def on_web_heartbeat(self, user: GDO_User, topics, data):
+        if 'pm_unread' in topics and user.is_authenticated() and user.is_persisted():
+            data['pm_unread'] = int(GDO_PM.unread_count(user))
 
     async def on_user_created(self, user: GDO_User):
         if not self.cfg_welcome_pm():
