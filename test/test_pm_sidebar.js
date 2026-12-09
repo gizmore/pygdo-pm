@@ -4,9 +4,9 @@ const test = require('node:test');
 test('the PM badge subscribes and updates only for valid unread counts', () => {
     const badge = {textContent: '3'};
     let update;
-    global.window = {gdo: {heartbeat: {subscribe(topic, interval, callback) {
+    global.window = {gdo: {config: {webHeartbeatMs: 12000}, heartbeat: {subscribe(topic, interval, callback) {
         assert.equal(topic, 'pm_unread');
-        assert.equal(interval, 15000);
+        assert.equal(interval, 12000);
         update = callback;
     }}}};
     global.document = {querySelector: () => null};
